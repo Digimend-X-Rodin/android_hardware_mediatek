@@ -1,0 +1,49 @@
+//
+// SPDX-FileCopyrightText: 2024 The Android Open Source Project
+// SPDX-FileCopyrightText: 2026 The LineageOS Project
+// SPDX-FileCopyrightText: 2026 The XPerience Project
+// SPDX-License-Identifier: Apache-2.0
+//
+// Audio parameter parser for MediaTek AIDL HAL (IHalAdapterVendorExtension).
+// Based on frameworks/av/services/audioparameterparser.
+
+cc_defaults {
+    name: "mediatek_audio_parameter_parser_defaults",
+    defaults: [
+        "latest_android_hardware_audio_core_ndk_shared",
+    ],
+
+    shared_libs: [
+        "av-audio-types-aidl-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libmedia_helper",
+        "libmediautils",
+        "libutils",
+    ],
+
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+        "-Wthread-safety",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.audio.parameter_parser.service.mediatek",
+    stem: "android.hardware.audio.parameter_parser.service",
+    system_ext_specific: true,
+    relative_install_path: "hw",
+
+    init_rc: ["android.hardware.audio.parameter_parser.service.mediatek.rc"],
+
+    defaults: [
+        "mediatek_audio_parameter_parser_defaults",
+    ],
+
+    srcs: [
+        "ParameterParser.cpp",
+        "main.cpp",
+    ],
+}
