@@ -20,12 +20,11 @@ namespace vendor::audio::parserservice {
 
 using ::aidl::android::hardware::audio::core::VendorParameter;
 using ParameterScope = ::aidl::android::media::audio::IHalAdapterVendorExtension::ParameterScope;
-using ScopeType = ::aidl::android::media::audio::IHalAdapterVendorExtension::ScopeType;
 
 ::ndk::ScopedAStatus ParameterParser::parseVendorParameterIds(
-        const ParameterScope& in_scope, const std::string& in_rawKeys,
+        ParameterScope in_scope, const std::string& in_rawKeys,
         std::vector<std::string>* _aidl_return) {
-    LOG(DEBUG) << __func__ << ": scope: " << in_scope.toString() << ", keys: " << in_rawKeys;
+    LOG(DEBUG) << __func__ << ": scope: " << toString(in_scope) << ", keys: " << in_rawKeys;
     if (!in_rawKeys.empty()) {
         _aidl_return->emplace_back(in_rawKeys);
     }
@@ -33,22 +32,23 @@ using ScopeType = ::aidl::android::media::audio::IHalAdapterVendorExtension::Sco
 }
 
 ::ndk::ScopedAStatus ParameterParser::parseVendorParameters(
-        const ParameterScope& in_scope, const std::string& in_rawKeysAndValues,
+        ParameterScope in_scope, const std::string& in_rawKeysAndValues,
         std::vector<VendorParameter>* out_syncParameters, std::vector<VendorParameter>*) {
-    LOG(DEBUG) << __func__ << ": scope: " << in_scope.toString()
+    LOG(DEBUG) << __func__ << ": scope: " << toString(in_scope)
                << ", keys/values: " << in_rawKeysAndValues;
     // MediaTek AIDL audio HAL expects raw legacy "key=value;key=value" strings to be passed
     // as VendorParameter::id to the primary ("default") module, which forwards them to the
     // legacy setParameters() path (e.g. volumeIndex for DSP speech volume).
-    if (in_scope.scope == ScopeType::MODULE && in_scope.instanceName == "default" &&
-        !in_rawKeysAndValues.empty()) {
+    // ParameterScope is a plain enum (MODULE/STREAM) with no instance name, so the
+    // former instanceName == "default" check cannot be expressed here.
+    if (in_scope == ParameterScope::MODULE && !in_rawKeysAndValues.empty()) {
         VendorParameter param;
         param.id = in_rawKeysAndValues;
         out_syncParameters->push_back(std::move(param));
 
         if (in_rawKeysAndValues.find("BinderThread_VIP") != std::string::npos) {
             std::string vipParam = "BinderThread_VIP= " + std::to_string(getpid());
-            LOG(INFO) << __func__ << ": scope: " << in_scope.toString()
+            LOG(INFO) << __func__ << ": scope: " << toString(in_scope)
                       << ", set ParserService VIP, keys/values: " << vipParam;
             VendorParameter parserVip;
             parserVip.id = std::move(vipParam);
@@ -71,9 +71,9 @@ using ScopeType = ::aidl::android::media::audio::IHalAdapterVendorExtension::Sco
 }
 
 ::ndk::ScopedAStatus ParameterParser::processVendorParameters(
-        const ParameterScope& in_scope, const std::vector<VendorParameter>& in_parameters,
+        ParameterScope in_scope, const std::vector<VendorParameter>& in_parameters,
         std::string* _aidl_return) {
-    LOG(DEBUG) << __func__ << ": scope: " << in_scope.toString()
+    LOG(DEBUG) << __func__ << ": scope: " << toString(in_scope)
                << ", parameters: " << ::android::internal::ToString(in_parameters);
     if (!in_parameters.empty()) {
         *_aidl_return = in_parameters[0].id;
